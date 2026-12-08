@@ -1,0 +1,5 @@
+bin
+obj
+*.ics
+pdf/
+appsettings.Development.json
