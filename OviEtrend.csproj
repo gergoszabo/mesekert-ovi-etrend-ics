@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UserSecretsId>ovi-etrend-secrets</UserSecretsId>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
     <!-- NU1603: DoclingDotNet 1.2.0 declares a dependency on bblanchon.PDFium.* >= 135.0.7024,
          which was never published to nuget.org (versions jump 135.0.7019 -> 135.0.7033).
          The resolved 135.0.7033 satisfies the intent, so the warning is suppressed until
@@ -29,6 +29,7 @@
     <PackageReference Include="Serilog.Extensions.Hosting" Version="11.0.0" />
     <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.0" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
   </ItemGroup>
 
   <ItemGroup>

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OviEtrend;
 using OviEtrend.Feed;
+using OviEtrend.Infrastructure;
 using OviEtrend.Parsing;
 using OviEtrend.Source;
 using Serilog;
@@ -41,10 +42,14 @@ try
     builder.Services.AddOptions<FeedOptions>()
         .Bind(builder.Configuration.GetSection("Feed"));
 
+    builder.Services.AddOptions<SshOptions>()
+        .Bind(builder.Configuration.GetSection("Ssh"));
+
     builder.Services.AddSingleton<PdfCache>();
     builder.Services.AddSingleton<IPdfFetcher, DimInfoPdfFetcher>();
     builder.Services.AddSingleton<IMenuParser, DoclingMenuParser>();
     builder.Services.AddSingleton<FeedPublisher>();
+    builder.Services.AddSingleton<Ssh>();
 
     using IHost host = builder.Build();
 
@@ -67,9 +72,22 @@ try
         "Parsed {DayCount} days ({Start} - {End})",
         document.Days.Count, document.WeekStart, document.WeekEnd);
 
-    // 3. Generate the ICS feed and publish it.
+    // 3. Generate the ICS feed and publish it locally.
     var ics = IcsGenerator.Generate(document, feedOptions.CalendarName);
     await publisher.PublishAsync(ics, feedOptions.OutputPath, CancellationToken.None);
+
+    // 4. Upload the ICS file to the remote server over SFTP (if SSH is configured).
+    var sshOptions = host.Services.GetRequiredService<IOptions<SshOptions>>().Value;
+    if (!string.IsNullOrWhiteSpace(sshOptions.Host))
+    {
+        sshOptions.Validate();
+        var ssh = host.Services.GetRequiredService<Ssh>();
+        await ssh.UploadFileAsync(feedOptions.OutputPath);
+    }
+    else
+    {
+        logger.LogInformation("SSH upload skipped (Host not configured).");
+    }
 
     logger.LogInformation("Done.");
 }

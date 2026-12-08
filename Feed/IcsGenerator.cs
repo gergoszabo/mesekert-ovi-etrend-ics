@@ -4,7 +4,7 @@ using OviEtrend.Parsing;
 namespace OviEtrend.Feed;
 
 /// <summary>Renders parsed menu days into an RFC 5545 iCalendar feed.</summary>
-public static class IcsGenerator
+public static partial class IcsGenerator
 {
     /// <summary>
     /// Builds a .ics calendar with one all-day VEVENT per menu day.
@@ -101,27 +101,33 @@ public static class IcsGenerator
         if (day.Ebed.Count == 1 && (day.Ebed[0].Contains("ÜNNEPNAP") || day.Ebed[0].Contains("MUNKASZÜNETI")))
             return day.Ebed[0];
 
-        var firstMeal = day.Tizorai.FirstOrDefault() ?? day.Ebed.FirstOrDefault() ?? day.Uzsonna.FirstOrDefault();
-        return firstMeal is null ? "Etrend" : $"{day.Date:MM.dd}. – {Truncate(firstMeal, 40)}";
+        return $"Mesekert {day.Date:MM.dd}";
     }
+
+    /// <summary>Strips trailing allergen indicators like (1) or (1,3,7) from a food item.</summary>
+    private static string StripAllergenMarkers(string text) =>
+        AllergenMarkerRegex().Replace(text, "").Trim();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\s*\([\d,]+\)\s*$")]
+    private static partial System.Text.RegularExpressions.Regex AllergenMarkerRegex();
 
     private static string BuildDescription(MenuDay day)
     {
         var lines = new List<string>();
         if (day.Tizorai.Count > 0)
             lines.Add("Tízórai:");
-        lines.AddRange(day.Tizorai);
+        lines.AddRange(day.Tizorai.Select(StripAllergenMarkers));
         if (day.Ebed.Count > 0)
         {
             if (lines.Count > 0) lines.Add("");
             lines.Add("Ebéd:");
-            lines.AddRange(day.Ebed);
+            lines.AddRange(day.Ebed.Select(StripAllergenMarkers));
         }
         if (day.Uzsonna.Count > 0)
         {
             if (lines.Count > 0) lines.Add("");
             lines.Add("Uzsonna:");
-            lines.AddRange(day.Uzsonna);
+            lines.AddRange(day.Uzsonna.Select(StripAllergenMarkers));
         }
         // Join with real newlines; Escape() converts them to \n per RFC 5545.
         return string.Join("\n", lines);
